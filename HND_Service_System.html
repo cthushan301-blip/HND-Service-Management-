@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HND Service Management</title>
+<style>
+:root{--navy:#163b35;--mint:#e9f2ee;--line:#dce5e1;--ink:#1e2b27;--muted:#687871;--bg:#f5f8f6}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:white;padding:17px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:20px;margin:0}header small{opacity:.8}.wrap{max-width:1100px;margin:auto;padding:16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tab,button{border:0;border-radius:9px;padding:10px 14px;background:var(--navy);color:white;font-weight:600;cursor:pointer}.tab{background:#e2ebe6;color:var(--navy)}.tab.active{background:var(--navy);color:white}
+.card{background:white;border:1px solid var(--line);border-radius:13px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #193d3010}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:9px 0 4px}input,select{width:100%;padding:11px;border:1px solid #cbd8d1;border-radius:8px;font:inherit;background:white}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:8px 0}
+table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-weight:600}
+.right{text-align:right}.muted{color:var(--muted)}.big{font-size:25px;font-weight:750}.hidden{display:none!important}.danger{background:#a43b36}.secondary{background:#e7eeea;color:var(--navy)}.tiny{padding:6px 9px;font-size:12px}
+#login{max-width:400px;margin:9vh auto}.status{padding:10px;background:var(--mint);border-radius:8px;color:var(--navy);font-size:13px}
+#billPreview{max-width:760px;margin:0 auto}.billhead{text-align:center;border-bottom:1px dashed #999;padding-bottom:12px}.billhead h2{font-size:24px;letter-spacing:1px}.bill-total{font-size:22px;font-weight:bold;text-align:right;margin-top:16px}
+@media print{html,body{background:white!important;margin:0!important;padding:0!important}body *{visibility:hidden!important}#billPreview,#billPreview *{visibility:visible!important}#billPreview{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}.print-actions{display:none!important}#billPreview table{width:100%;border-collapse:collapse}#billPreview th,#billPreview td{padding:5px 3px;font-size:10pt}#billPreview .billhead h2{font-size:18pt}#billPreview .bill-total{font-size:14pt;margin-top:10px}#billPreview p{font-size:10pt;margin:8px 0}}
+@media print{body.print-a6 #billPreview{font-size:9pt}body.print-a6 #billPreview th,body.print-a6 #billPreview td{font-size:8pt;padding:3px 2px}body.print-a6 #billPreview .billhead h2{font-size:15pt}body.print-a6 #billPreview .bill-total{font-size:12pt}body.print-a6 #billPreview .billhead{padding-bottom:6px}}
+</style></head>
+<body>
+<header><div><h1>HND SERVICE</h1><small>Patient & Billing Management</small></div><div id="headUser" class="no-print"></div></header>
+<div id="login" class="card">
+<h2>Login</h2><div class="muted">First login: admin / hnd12345</div>
+<label>Username</label><input id="loginUser" value="admin">
+<label>Password</label><input id="loginPass" type="password" placeholder="Password">
+<p><button onclick="login()">Login</button></p><div id="loginErr" class="muted"></div>
+</div>
+<div id="app" class="hidden"><div class="wrap">
+<nav class="no-print">
+<button class="tab active" data-tab="dashboard">Dashboard</button><button class="tab" data-tab="newbill">New Bill</button><button class="tab" data-tab="patients">Patients</button><button class="tab" data-tab="services">Services & Prices</button><button class="tab" data-tab="sales">Sales Summary</button><button class="tab" data-tab="backup">Backup</button><button class="tab" data-tab="settings">Settings</button>
+</nav>
+<section id="dashboard" class="pane">
+<div class="grid">
+<div class="card"><div class="muted">Today's Sales</div><div class="big" id="todaySales">Rs. 0.00</div></div>
+<div class="card"><div class="muted">Total Bills</div><div class="big" id="totalBills">0</div></div>
+<div class="card"><div class="muted">Saved Patients</div><div class="big" id="totalPatients">0</div></div>
+</div><div class="card"><h2>Recent Bills</h2><div id="recentBills"></div></div>
+<div class="status">Offline mode: data is saved in this browser on this device. Use Backup to move records between your phone and computer.</div>
+</section>
+<section id="newbill" class="pane hidden">
+<div class="card"><h2>Create Patient Bill</h2>
+<div class="grid"><div><label>Patient Name *</label><input id="pName" placeholder="Patient full name"></div><div><label>Age</label><input id="pAge" type="number" min="0" placeholder="Age"></div><div><label>Date</label><input id="billDate" type="date"></div></div>
+<div class="row"><div><label>Choose Service</label><select id="serviceSelect"></select></div><div><label>Quantity</label><input id="qty" type="number" min="1" value="1"></div><div><button onclick="addLine()">Add Service</button></div></div>
+<div id="billLines"></div><div class="bill-total" id="billTotal">Total: Rs. 0.00</div>
+<p><button onclick="saveBill()">Save Bill</button> <button class="secondary" onclick="clearBill()">Clear</button></p>
+</div><div class="card hidden" id="billPreview"></div>
+</section>
+<section id="patients" class="pane hidden"><div class="card"><h2>Patient Records</h2><input id="patientSearch" placeholder="Search patient name..." oninput="renderPatients()"><div id="patientTable"></div></div></section>
+<section id="services" class="pane hidden"><div class="card"><h2>Add / Edit Service & Price</h2><input id="editServiceId" type="hidden"><div class="row"><div><label>Service Name</label><input id="serviceName" placeholder="Service name"></div><div><label>Price (LKR)</label><input id="servicePrice" type="number" min="0" step=".01" placeholder="0.00"></div><div><button onclick="saveService()">Save Service</button></div></div><div id="serviceTable"></div></div></section>
+<section id="sales" class="pane hidden"><div class="card"><h2>Sales Summary</h2><div class="row"><div><label>From</label><input type="date" id="salesFrom"></div><div><label>To</label><input type="date" id="salesTo"></div><div><button onclick="renderSales()">Show Summary</button></div></div><div id="salesResult"></div></div></section>
+<section id="backup" class="pane hidden"><div class="card"><h2>Backup & Restore</h2><p>Download a backup file and keep it safely. To use the same records on another device, restore this file there.</p><button onclick="backup()">Download Backup</button><hr><label>Choose HND backup file (.json)</label><input id="restoreFile" type="file" accept=".json,application/json"><p><button class="danger" onclick="restore()">Restore Backup</button></p><div class="status">Restore replaces the current device's HND data. Download a backup first.</div></div></section>
+<section id="settings" class="pane hidden"><div class="card"><h2>Account Settings</h2><label>Change login password</label><input id="newPassword" type="password" placeholder="New password"><p><button onclick="changePassword()">Update Password</button></p><div class="status">Remember your new password. If you forget it, restoring a backup does not reset the login password.</div></div></section>
+</div></div>
+<script>
+const KEY='hnd_service_data_v1';
+const defaults=[
+['ECG',0],['Holter Monitoring BP',0],['Dressing',0],['Jadel Remove',0],['Nebulises',0],['Urine HCG',0],['RBS (Random Blood Sugar)',0],['BP Checking',0],['Depo Injection',0],['IV Injection',0]
+];
+let db={password:'hnd12345',services:[],patients:[],bills:[]},lines=[];
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY));if(x)db={...db,...x}}catch(e){} if(!db.services.length)db.services=defaults.map((x,i)=>({id:i+1,name:x[0],price:x[1]}));}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));}
+function money(n){return 'Rs. '+Number(n||0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function dateNow(){let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function login(){if(document.getElementById('loginUser').value==='admin'&&document.getElementById('loginPass').value===db.password){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('headUser').innerHTML='admin <button class="tiny secondary" onclick="logout()">Logout</button>';init()}else document.getElementById('loginErr').textContent='Incorrect username or password.'}
+function logout(){location.reload()}
+function init(){document.getElementById('billDate').value=dateNow();document.getElementById('salesFrom').value=dateNow();document.getElementById('salesTo').value=dateNow();document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab,b));renderAll()}
+function showTab(id,btn){document.querySelectorAll('.pane').forEach(x=>x.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');if(id==='newbill')renderSelect();if(id==='patients')renderPatients();if(id==='services')renderServices();if(id==='sales')renderSales()}
+function renderAll(){renderDashboard();renderSelect();renderServices();renderPatients()}
+function renderDashboard(){let today=db.bills.filter(b=>b.date===dateNow());document.getElementById('todaySales').textContent=money(today.reduce((s,b)=>s+b.total,0));document.getElementById('totalBills').textContent=db.bills.length;document.getElementById('totalPatients').textContent=db.patients.length;document.getElementById('recentBills').innerHTML=tableBills(db.bills.slice(-5).reverse())}
+function renderSelect(){document.getElementById('serviceSelect').innerHTML=db.services.map(s=>`<option value="${s.id}">${esc(s.name)} — ${money(s.price)}</option>`).join('')}
+function addLine(){let s=db.services.find(x=>x.id==document.getElementById('serviceSelect').value),q=Math.max(1,Number(document.getElementById('qty').value||1));if(!s)return;lines.push({serviceId:s.id,name:s.name,price:Number(s.price),qty:q});renderLines()}
+function renderLines(){document.getElementById('billLines').innerHTML=lines.length?'<table><tr><th>Service</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr>'+lines.map((l,i)=>`<tr><td>${esc(l.name)}</td><td>${money(l.price)}</td><td>${l.qty}</td><td>${money(l.price*l.qty)}</td><td><button class="tiny danger" onclick="removeLine(${i})">X</button></td></tr>`).join('')+'</table>':'<p class="muted">No services added yet.</p>';document.getElementById('billTotal').textContent='Total: '+money(lines.reduce((s,l)=>s+l.price*l.qty,0))}
+function removeLine(i){lines.splice(i,1);renderLines()}
+function clearBill(){lines=[];renderLines();document.getElementById('pName').value='';document.getElementById('pAge').value='';document.getElementById('billPreview').classList.add('hidden')}
+function saveBill(){let name=document.getElementById('pName').value.trim(),age=document.getElementById('pAge').value,date=document.getElementById('billDate').value;if(!name||!lines.length||!date){alert('Enter patient name, date and at least one service.');return}let patient=db.patients.find(p=>p.name.toLowerCase()===name.toLowerCase()&&String(p.age)===String(age));if(!patient){patient={id:Date.now(),name,age,created:date};db.patients.push(patient)}let bill={id:Date.now(),number:'HND-'+String(db.bills.length+1).padStart(5,'0'),patientId:patient.id,name,age,date,items:lines.map(x=>({...x})),total:lines.reduce((s,l)=>s+l.price*l.qty,0)};db.bills.push(bill);persist();showBill(bill);clearBill();renderAll()}
+function showBill(b){let el=document.getElementById('billPreview');el.classList.remove('hidden');el.innerHTML=`<div class="billhead"><h2>HND Services</h2><div>No. 61, Main Street, Norwood.</div><div>0710188708</div><div>Homeneedsd@gmail.com</div><div style="margin-top:8px;font-weight:600">Patient Service Bill</div></div><p><b>Bill No:</b> ${b.number}<br><b>Date:</b> ${b.date}<br><b>Patient:</b> ${esc(b.name)}<br><b>Age:</b> ${esc(b.age||'—')}</p><table><tr><th>Service</th><th>Price</th><th>Qty</th><th class="right">Amount</th></tr>${b.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${money(i.price)}</td><td>${i.qty}</td><td class="right">${money(i.price*i.qty)}</td></tr>`).join('')}</table><div class="bill-total">Total: ${money(b.total)}</div><p style="text-align:center;margin-top:30px">Thank you</p><div class="print-actions no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button onclick="printBill('A4')">Print A4</button><button onclick="printBill('A6')">Print A6 (¼ A4)</button></div>`;el.scrollIntoView({behavior:'smooth'})}
+function printBill(size){document.body.classList.toggle('print-a6',size==='A6');let st=document.getElementById('dynamicPrintPage');if(!st){st=document.createElement('style');st.id='dynamicPrintPage';document.head.appendChild(st)}st.textContent='@page { size: '+size+' portrait; margin: '+(size==='A6'?'6mm':'12mm')+'; }';window.print()}
+function tableBills(arr){if(!arr.length)return '<p class="muted">No bills yet.</p>';return '<table><tr><th>Bill No.</th><th>Date</th><th>Patient</th><th class="right">Total</th></tr>'+arr.map(b=>`<tr><td>${b.number}</td><td>${b.date}</td><td>${esc(b.name)}</td><td class="right">${money(b.total)}</td></tr>`).join('')+'</table>'}
+function renderPatients(){let q=(document.getElementById('patientSearch')?.value||'').toLowerCase(),arr=db.patients.filter(p=>p.name.toLowerCase().includes(q));document.getElementById('patientTable').innerHTML=arr.length?'<table><tr><th>Patient</th><th>Age</th><th>First Saved</th><th>Bills</th></tr>'+arr.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.age||'—')}</td><td>${p.created||''}</td><td>${db.bills.filter(b=>b.patientId===p.id).length}</td></tr>`).join('')+'</table>':'<p class="muted">No patient records.</p>'}
+function saveService(){let name=document.getElementById('serviceName').value.trim(),price=Number(document.getElementById('servicePrice').value),id=document.getElementById('editServiceId').value;if(!name||!Number.isFinite(price)||price<0){alert('Enter a service name and valid price.');return}if(id){let s=db.services.find(x=>x.id==id);s.name=name;s.price=price}else db.services.push({id:Date.now(),name,price});persist();document.getElementById('serviceName').value='';document.getElementById('servicePrice').value='';document.getElementById('editServiceId').value='';renderServices();renderSelect()}
+function editService(id){let s=db.services.find(x=>x.id===id);document.getElementById('editServiceId').value=s.id;document.getElementById('serviceName').value=s.name;document.getElementById('servicePrice').value=s.price}
+function deleteService(id){if(confirm('Delete this service?')){db.services=db.services.filter(x=>x.id!==id);persist();renderServices();renderSelect()}}
+function renderServices(){document.getElementById('serviceTable').innerHTML='<table><tr><th>Service</th><th>Price</th><th></th></tr>'+db.services.map(s=>`<tr><td>${esc(s.name)}</td><td>${money(s.price)}</td><td><button class="tiny secondary" onclick="editService(${s.id})">Edit</button> <button class="tiny danger" onclick="deleteService(${s.id})">Delete</button></td></tr>`).join('')+'</table>'}
+function renderSales(){let f=document.getElementById('salesFrom').value,t=document.getElementById('salesTo').value,arr=db.bills.filter(b=>b.date>=f&&b.date<=t),sum=arr.reduce((s,b)=>s+b.total,0);document.getElementById('salesResult').innerHTML=`<h3>${arr.length} bills · ${money(sum)}</h3>`+tableBills(arr)}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='HND_Backup_'+dateNow()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(){let file=document.getElementById('restoreFile').files[0];if(!file){alert('Choose a backup file first.');return}if(!confirm('This will replace current HND records on this device. Continue?'))return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.services)||!Array.isArray(x.patients)||!Array.isArray(x.bills))throw 0;db={...db,...x};persist();alert('Backup restored.');renderAll()}catch(e){alert('Invalid HND backup file.')}};r.readAsText(file)}
+function changePassword(){let p=document.getElementById('newPassword').value;if(p.length<6){alert('Password must be at least 6 characters.');return}db.password=p;persist();document.getElementById('newPassword').value='';alert('Password updated.')}
+function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+load();persist();renderLines();
+</script></body></html>

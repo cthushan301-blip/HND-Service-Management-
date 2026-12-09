@@ -1,0 +1,40 @@
+{
+  "name": "hnd-service-management",
+  "version": "1.0.0",
+  "description": "HND Services patient and billing management system",
+  "main": "main.js",
+  "author": "HND Services",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "lk.hndservices.management",
+    "productName": "HND Service Management",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "HND_Service_System.html",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
